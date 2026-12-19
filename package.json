@@ -1,0 +1,41 @@
+{
+  "name": "lastline-desktop",
+  "productName": "LAST LINE",
+  "version": "1.0.0",
+  "description": "LAST LINE para Windows: o jogo numa janela própria, sempre na placa de vídeo dedicada.",
+  "author": "LAST LINE",
+  "homepage": "https://lastline.app.br",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "instalador": "electron-builder --win nsis",
+    "publicar": "electron-builder --win nsis --publish always"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "build": {
+    "appId": "br.app.lastline.desktop",
+    "productName": "LAST LINE",
+    "copyright": "LAST LINE",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "build/icon.png"],
+    "win": { "icon": "build/icon.png", "target": ["nsis"] },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "LAST-LINE-Setup.exe",
+      "shortcutName": "LAST LINE",
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [{ "provider": "github", "owner": "GahSouzaDev", "repo": "lastline-desktop", "releaseType": "release" }]
+  }
+}
