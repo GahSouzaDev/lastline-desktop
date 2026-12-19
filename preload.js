@@ -18,5 +18,8 @@ contextBridge.exposeInMainWorld('lastlineApp', {
   presence: (p) => ipcRenderer.send('ll-presence', p && typeof p === 'object' ? { details: String(p.details || ''), state: String(p.state || ''), sala: String(p.sala || ''), since: Number(p.since) || 0 } : null),
   onMinimize: on('ll-min'),
   onHz: on('ll-hz'),
-  onJoin: on('ll-join')
+  onJoin: on('ll-join'),
+  updState: () => ipcRenderer.invoke('ll-upd-get'),   // atualização: { state: idle|downloading|ready|installing, percent, version }
+  onUpdate: on('ll-upd'),
+  installUpdate: () => ipcRenderer.send('ll-upd-install')
 });

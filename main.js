@@ -150,18 +150,34 @@ function createWindow(firstSala) {
   });
 }
 
-// ATUALIZAÇÃO AUTOMÁTICA (GitHub Releases): confere ao abrir e a cada 4 h, baixa em segundo plano e instala quando o jogador FECHA o jogo (nunca no meio da partida).
+// ATUALIZAÇÃO AUTOMÁTICA (GitHub Releases), como no LoL: confere ao abrir (e a cada 1 h), baixa mostrando a porcentagem no jogo
+// (JOGAR fica cinza enquanto baixa) e, pronta, o JOGO pede para instalar quando o jogador está FORA da partida. Instala em silêncio e reabre na versão nova.
+// Se a partida está rolando, espera ela acabar. Se o jogador fechar antes, instala ao fechar.
+let upd = { state: 'idle', percent: 0, version: '' }, updater = null;
+function setUpd(n) { upd = { ...upd, ...n }; try { win?.webContents.send('ll-upd', upd); } catch { /* janela fechando */ } }
+ipcMain.handle('ll-upd-get', (e) => (fromGame(e) ? upd : null));
+ipcMain.on('ll-upd-install', (e) => {
+  if (!fromGame(e) || !updater || upd.state !== 'ready' || inMatch) return;   // nunca no meio da partida
+  setUpd({ state: 'installing' }); setTimeout(() => { try { updater.quitAndInstall(true, true); } catch { setUpd({ state: 'ready' }); } }, 600);
+});
 function autoUpdate() {
-  if (!app.isPackaged) return;
+  if (!app.isPackaged) { if (process.env.LL_SIM_UPD) simUpdate(); return; }
   let autoUpdater; try { ({ autoUpdater } = require('electron-updater')); } catch { return; }
-  autoUpdater.autoDownload = true; autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.on('update-downloaded', (info) => {
-    const js = `(() => { if (document.getElementById('ll-upd')) return; const d = document.createElement('div'); d.id = 'll-upd'; d.textContent = 'Nova versão do app LAST LINE (${String(info.version).replace(/[^0-9.]/g, '')}) pronta: instala sozinha quando você fechar o jogo.'; d.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:#10151be8;color:#f1c232;border:1px solid #f1c23288;border-radius:8px;padding:9px 16px;font:600 13px system-ui;pointer-events:none'; document.body.appendChild(d); setTimeout(() => d.remove(), 9000); })();`;
-    try { win?.webContents.executeJavaScript(js); } catch { /* sem aviso */ }
-  });
-  autoUpdater.on('error', () => { /* sem internet / GitHub fora: tenta de novo depois */ });
-  const check = () => autoUpdater.checkForUpdates().catch(() => {});
-  setTimeout(check, 8000); setInterval(check, 4 * 60 * 60 * 1000);
+  updater = autoUpdater; autoUpdater.autoDownload = true; autoUpdater.autoInstallOnAppQuit = true;
+  let lastPct = -1;
+  autoUpdater.on('update-available', (info) => { lastPct = -1; setUpd({ state: 'downloading', percent: 0, version: String(info?.version || '').replace(/[^0-9.]/g, '') }); });
+  autoUpdater.on('download-progress', (p) => { const pct = Math.floor(Number(p?.percent) || 0); if (pct !== lastPct) { lastPct = pct; setUpd({ state: 'downloading', percent: pct }); } });
+  autoUpdater.on('update-downloaded', (info) => setUpd({ state: 'ready', percent: 100, version: String(info?.version || upd.version).replace(/[^0-9.]/g, '') }));
+  autoUpdater.on('update-not-available', () => { if (upd.state !== 'ready') setUpd({ state: 'idle', percent: 0 }); });
+  autoUpdater.on('error', () => { if (upd.state !== 'ready' && upd.state !== 'installing') setUpd({ state: 'idle', percent: 0 }); });   // sem internet / GitHub fora: libera o JOGAR e tenta de novo depois
+  const check = () => { if (upd.state === 'idle') autoUpdater.checkForUpdates().catch(() => {}); };
+  setTimeout(check, 1500); setInterval(check, 60 * 60 * 1000);
+}
+
+// SÓ NO DESENVOLVIMENTO (app não instalado + LL_SIM_UPD=1): finge uma atualização para testar a tela de ATUALIZANDO sem lançar versão
+function simUpdate() {
+  let p = 0; updater = { quitAndInstall: () => { console.log('[sim] quitAndInstall'); setUpd({ state: 'idle', percent: 0 }); } };
+  setTimeout(() => { setUpd({ state: 'downloading', percent: 0, version: '9.9.9' }); const t = setInterval(() => { p += 7; if (p >= 100) { clearInterval(t); setUpd({ state: 'ready', percent: 100 }); } else setUpd({ state: 'downloading', percent: p }); }, 700); }, Number(process.env.LL_SIM_UPD) || 4000);
 }
 
 // PRIORIDADE ALTA no Windows enquanto há partida (o jogo e a placa de vídeo ganham mais tempo de processador); volta ao normal no menu
