@@ -1,7 +1,7 @@
 {
   "name": "lastline-desktop",
   "productName": "LAST LINE",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "LAST LINE para Windows: o jogo numa janela própria, sempre na placa de vídeo dedicada.",
   "author": "LAST LINE",
   "homepage": "https://lastline.app.br",
@@ -29,7 +29,11 @@
     "files": [
       "main.js",
       "preload.js",
-      "build/icon.png"
+      "discord.js",
+      "splash.html",
+      "build/icon.png",
+      "build/studio-logo.png",
+      "build/lastline-logo.png"
     ],
     "win": {
       "icon": "build/icon.png",
@@ -53,6 +57,14 @@
         "owner": "GahSouzaDev",
         "repo": "lastline-desktop",
         "releaseType": "release"
+      }
+    ],
+    "protocols": [
+      {
+        "name": "LAST LINE",
+        "schemes": [
+          "lastline"
+        ]
       }
     ]
   }
