@@ -21,5 +21,6 @@ contextBridge.exposeInMainWorld('lastlineApp', {
   onJoin: on('ll-join'),
   updState: () => ipcRenderer.invoke('ll-upd-get'),   // atualização: { state: idle|downloading|ready|installing, percent, version }
   onUpdate: on('ll-upd'),
-  installUpdate: () => ipcRenderer.send('ll-upd-install')
+  installUpdate: (o) => ipcRenderer.send('ll-upd-install', { reopen: !(o && o.reopen === false) }),   // reopen:false = instala e fica fechado
+  updModes: 2   // o jogo sabe que dá para escolher ATUALIZAR E FECHAR
 });

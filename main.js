@@ -156,9 +156,9 @@ function createWindow(firstSala) {
 let upd = { state: 'idle', percent: 0, version: '' }, updater = null;
 function setUpd(n) { upd = { ...upd, ...n }; try { win?.webContents.send('ll-upd', upd); } catch { /* janela fechando */ } }
 ipcMain.handle('ll-upd-get', (e) => (fromGame(e) ? upd : null));
-ipcMain.on('ll-upd-install', (e) => {
+ipcMain.on('ll-upd-install', (e, o) => {
   if (!fromGame(e) || !updater || upd.state !== 'ready' || inMatch) return;   // nunca no meio da partida
-  setUpd({ state: 'installing' }); setTimeout(() => { try { updater.quitAndInstall(true, true); } catch { setUpd({ state: 'ready' }); } }, 600);
+  setUpd({ state: 'installing' }); setTimeout(() => { try { updater.quitAndInstall(true, !(o && o.reopen === false)); } catch { setUpd({ state: 'ready' }); } }, 600);
 });
 function autoUpdate() {
   if (!app.isPackaged) { if (process.env.LL_SIM_UPD) simUpdate(); return; }
