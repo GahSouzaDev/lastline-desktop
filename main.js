@@ -1,11 +1,12 @@
 // LAST LINE para Windows: uma janela própria que abre o jogo do site, sempre na placa de vídeo dedicada.
 // O JOGO vem do servidor (atualizou o site, o app já roda a versão nova). O APP em si se atualiza sozinho pelo GitHub (Releases).
-const { app, BrowserWindow, shell, Menu, session } = require('electron');
+const { app, BrowserWindow, shell, Menu, session, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
-const GAME_URL = 'https://lastline.app.br/jogar';
-const GAME_HOST = 'lastline.app.br';
+// LL_URL só vale rodando do código (npm start), nunca no app instalado
+const GAME_URL = (!app.isPackaged && process.env.LL_URL) || 'https://lastline.app.br/jogar';
+const GAME_HOST = new URL(GAME_URL).hostname;
 
 // PLACA DE VÍDEO DEDICADA: notebooks com duas placas (Intel + NVIDIA/AMD) usam a mais forte, sem mexer no Windows.
 app.commandLine.appendSwitch('force_high_performance_gpu');
@@ -39,7 +40,9 @@ function createWindow() {
     webPreferences: {
       backgroundThrottling: false, spellcheck: false,
       devTools: !app.isPackaged,           // F12 / Ctrl+Shift+I desligados na versão para jogadores
-      contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false
+      contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false,
+      preload: path.join(__dirname, 'preload.js'),   // só expõe window.lastlineApp.quit() para o botão ⏻ › FECHAR O JOGO
+      additionalArguments: ['--ll-version=' + app.getVersion()]
     }
   });
   Menu.setApplicationMenu(null);
@@ -49,7 +52,7 @@ function createWindow() {
   win.loadURL(GAME_URL);
 
   // links de fora do jogo (redes sociais, Discord, GitHub...) abrem no navegador normal
-  const external = (url) => { try { const u = new URL(url); return u.protocol !== 'https:' || u.hostname !== GAME_HOST; } catch { return true; } };
+  const external = (url) => { try { const u = new URL(url); return (u.protocol !== 'https:' && app.isPackaged) || u.hostname !== GAME_HOST; } catch { return true; } };
   const openOut = (url) => { try { const u = new URL(url); if (u.protocol === 'https:' || u.protocol === 'http:') shell.openExternal(url); } catch { /* ignora */ } };
   win.webContents.setWindowOpenHandler(({ url }) => { if (external(url)) { openOut(url); return { action: 'deny' }; } win.loadURL(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (external(url)) { e.preventDefault(); openOut(url); } });
@@ -83,6 +86,9 @@ function autoUpdate() {
   const check = () => autoUpdater.checkForUpdates().catch(() => {});
   setTimeout(check, 8000); setInterval(check, 4 * 60 * 60 * 1000);
 }
+
+// FECHAR O JOGO (menu do botão ⏻): só aceita o pedido vindo do próprio LAST LINE
+ipcMain.on('ll-quit', (e) => { try { if (new URL(e.senderFrame?.url || e.sender.getURL()).hostname === GAME_HOST) app.quit(); } catch { /* ignora */ } });
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 

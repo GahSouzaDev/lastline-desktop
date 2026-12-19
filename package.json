@@ -1,7 +1,7 @@
 {
   "name": "lastline-desktop",
   "productName": "LAST LINE",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "LAST LINE para Windows: o jogo numa janela própria, sempre na placa de vídeo dedicada.",
   "author": "LAST LINE",
   "homepage": "https://lastline.app.br",
@@ -23,9 +23,20 @@
     "appId": "br.app.lastline.desktop",
     "productName": "LAST LINE",
     "copyright": "LAST LINE",
-    "directories": { "output": "dist" },
-    "files": ["main.js", "build/icon.png"],
-    "win": { "icon": "build/icon.png", "target": ["nsis"] },
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "build/icon.png"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "nsis"
+      ]
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
@@ -36,6 +47,13 @@
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false
     },
-    "publish": [{ "provider": "github", "owner": "GahSouzaDev", "repo": "lastline-desktop", "releaseType": "release" }]
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "GahSouzaDev",
+        "repo": "lastline-desktop",
+        "releaseType": "release"
+      }
+    ]
   }
 }
