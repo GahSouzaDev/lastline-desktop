@@ -9,6 +9,8 @@
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; -webkit-user-drag: none; cursor: default }
   .s { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0 }
   .s img { max-width: 88vw; max-height: 86vh; object-fit: contain; filter: drop-shadow(0 0 18px rgba(0, 0, 0, .5)) }
+  #studio img { max-height: 72vh }   /* logo do estúdio um pouco menor */
+  #ll img { max-width: 95vw }        /* LAST LINE um pouco maior (a janela também ficou mais larga) */
   /* 1,5 s para cada logo: estúdio (0 a 1,5 s) → LAST LINE (1,5 a 3 s) → abre o jogo */
   #studio { animation: st 1.5s ease forwards }
   #ll { animation: ll .35s ease 1.5s forwards }

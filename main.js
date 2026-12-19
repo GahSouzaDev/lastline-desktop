@@ -46,7 +46,7 @@ let win = null, splash = null;
 const INTRO_MS = 3000;
 function showSplash() {
   try {
-    const d = screen.getPrimaryDisplay().workArea, w = Math.min(520, d.width - 80), h = Math.min(400, d.height - 80);
+    const d = screen.getPrimaryDisplay().workArea, w = Math.min(600, d.width - 80), h = Math.min(400, d.height - 80);
     splash = new BrowserWindow({ width: w, height: h, x: Math.round(d.x + (d.width - w) / 2), y: Math.round(d.y + (d.height - h) / 2),
       frame: false, transparent: true, resizable: false, movable: false, skipTaskbar: false, alwaysOnTop: true, focusable: false, hasShadow: false, show: false,
       backgroundColor: '#00000000', title: 'LAST LINE', icon: path.join(__dirname, 'build', 'icon.png'),
