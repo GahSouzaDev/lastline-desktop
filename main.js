@@ -1,6 +1,6 @@
 // LAST LINE para Windows: uma janela própria que abre o jogo do site, sempre na placa de vídeo dedicada.
 // O JOGO vem do servidor (atualizou o site, o app já roda a versão nova). O APP em si se atualiza sozinho pelo GitHub (Releases).
-const { app, BrowserWindow, shell, Menu, session, ipcMain, screen } = require('electron');
+const { app, BrowserWindow, shell, Menu, session, ipcMain, screen, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -138,8 +138,25 @@ function createWindow(firstSala) {
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type !== 'keyDown') return;
     if (input.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
-    else if (input.key === 'F5') { win.webContents.reload(); e.preventDefault(); }
+    else if (input.key === 'F5') { hardReload(); e.preventDefault(); }
   });
+
+  /* JOGO TRAVADO: antes o F5 não fazia nada (a página travada não recarrega) e a janela não fechava: só pelo Gerenciador de Tarefas.
+     Agora: F5 com o jogo travado derruba a página e recarrega; travou por 4 s → aviso com RECARREGAR / FECHAR / ESPERAR; fechar a janela travada fecha de verdade; se a página cair, recarrega sozinha. */
+  let hung = false, hungTimer = null, asking = false;
+  function hardReload() { if (!win || win.isDestroyed()) return; if (hung) { try { win.webContents.forcefullyCrashRenderer(); } catch { /* ok */ } } hung = false; win.webContents.reload(); }
+  win.webContents.on('unresponsive', () => {
+    hung = true; clearTimeout(hungTimer);
+    hungTimer = setTimeout(async () => {
+      if (!hung || asking || !win || win.isDestroyed()) return; asking = true;
+      const r = await dialog.showMessageBox(win, { type: 'warning', title: 'LAST LINE', message: 'O jogo parou de responder', detail: 'Você pode recarregar o jogo (volta para o menu, sua conta continua conectada), fechar o jogo ou esperar mais um pouco.', buttons: ['RECARREGAR O JOGO', 'FECHAR O JOGO', 'ESPERAR'], defaultId: 0, cancelId: 2, noLink: true });
+      asking = false; if (!win || win.isDestroyed()) return;
+      if (r.response === 0) hardReload(); else if (r.response === 1) win.destroy();
+    }, 4000);
+  });
+  win.webContents.on('responsive', () => { hung = false; clearTimeout(hungTimer); });
+  win.webContents.on('render-process-gone', (e, d) => { hung = false; if (d.reason !== 'clean-exit' && win && !win.isDestroyed()) setTimeout(() => { if (win && !win.isDestroyed()) win.loadURL(GAME_URL); }, 500); });
+  win.on('close', (e) => { if (hung) { e.preventDefault(); setImmediate(() => { if (win && !win.isDestroyed()) win.destroy(); }); } });
 
   // sem internet ou servidor fora do ar: mostra um aviso e tenta de novo em 5 s
   win.webContents.on('did-fail-load', (e, code, desc, url, isMain) => {
